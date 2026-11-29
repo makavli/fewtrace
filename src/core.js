@@ -16,6 +16,7 @@ const webPage = (u) => { try { return ['http:', 'https:'].includes(new URL(u).pr
 const isDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toJSON()?.startsWith(d) === true; // toJSON: null, not a throw, for 2026-13-45
 
 const longDate = (d, lang) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+const monthYear = (d, lang) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 
 // The letters. They name the account by its login only, never a legal name, and are signed with it.
 const LETTERS = {

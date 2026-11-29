@@ -84,10 +84,10 @@ a:hover { text-decoration-thickness: 2px; }
 .field { display: grid; gap: var(--space-2xs); align-content: start; min-width: 0; }
 .field > span, .label, legend { font-size: var(--text-sm); color: var(--color-ink-2); }
 .field small { font-size: var(--text-sm); color: var(--color-muted); }
-input:not([type="radio"]):not([type="file"]), select { min-height: var(--control-h); width: 100%; padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-card); color: var(--color-ink); transition: border-color var(--dur-micro) var(--ease-out); }
-input:not([type="radio"]):not([type="file"]):hover, select:hover { border-color: var(--color-muted); }
+input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), select { min-height: var(--control-h); width: 100%; padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-card); color: var(--color-ink); transition: border-color var(--dur-micro) var(--ease-out); }
+input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):hover, select:hover { border-color: var(--color-muted); }
 input::placeholder { color: var(--color-muted); opacity: 1; }
-input[type="radio"] { accent-color: var(--color-accent); width: 1.125rem; height: 1.125rem; margin: 0; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--color-accent); width: 1.125rem; height: 1.125rem; margin: 0; }
 
 /* Delete */
 .find { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: end; }
@@ -104,6 +104,17 @@ input[type="radio"] { accent-color: var(--color-accent); width: 1.125rem; height
 .svc .actions, .entry .actions { margin-top: var(--space-sm); }
 .empty { display: grid; justify-items: start; gap: var(--space-sm); padding: var(--space-lg); background: var(--color-paper-2); border-radius: 2px; }
 .empty p { color: var(--color-ink-2); max-width: 60ch; }
+
+/* Guides: a group per service or theme, a box to tick per item, its links under the text */
+.guides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-xl) var(--space-2xl); align-items: start; }
+.guide { display: grid; gap: var(--space-2xs); }
+.checks { list-style: none; margin: var(--space-xs) 0 0; padding: 0; border-top: var(--rule-head) solid var(--color-ink); }
+.check { border-bottom: var(--rule-hair) solid var(--color-rule); padding-top: var(--space-sm); }
+.tick { display: grid; grid-template-columns: 1.125rem minmax(0, 1fr); gap: var(--space-sm); align-items: start; cursor: pointer; max-width: 62ch; }
+.tick input { margin-top: 0.2em; }
+.tick:has(input:checked) .check-text { color: var(--color-muted); }
+.check .go { padding-left: calc(1.125rem + var(--space-sm)); }
+.check .go a { font-size: var(--text-sm); }
 
 /* My list, the ledger */
 .entry-head a { font-size: var(--text-sm); }

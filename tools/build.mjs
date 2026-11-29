@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the app from its sources:
 //   index.html  src/page.html with the English strings filled in, one inline style (src/tokens.css, base.css,
-//               style.css) and one inline script (the catalogue, the strings, src/core.js, src/app.js), under a
+//               style.css) and one inline script (the catalogue, the guides, the strings, src/core.js, src/app.js), under a
 //               Content-Security-Policy that names their hashes and allows no request anywhere;
 //   sw.js       the offline cache, versioned by the bytes it caches.
 // With --check it writes nothing and fails when either file is stale.
@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { problems } from './guides.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -47,9 +48,9 @@ function styles() {
 }
 
 // The page: every {{key}} takes the English string (escaped), {{@csp}}, {{@style}} and {{@script}} their parts.
-export function render({ page, strings, services, fetched, version, core, app, style }) {
+export function render({ page, strings, services, guides, fetched, version, core, app, style }) {
   const meta = { count: services.length, fetched, version };
-  const script = `'use strict';\nconst SERVICES = ${data(services)};\nconst STRINGS = ${data(strings)};\nconst META = ${data(meta)};\n${core}\n${app}`;
+  const script = `'use strict';\nconst SERVICES = ${data(services)};\nconst GUIDES = ${data(guides)};\nconst STRINGS = ${data(strings)};\nconst META = ${data(meta)};\n${core}\n${app}`;
   const vars = { count: services.length.toLocaleString('en'), fetched: new Date(`${fetched}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), version };
   const parts = { csp: policy(script, style), style, script };
   return page.replace(/\{\{(@?)([\w.]+)\}\}/g, (_, raw, key) => {
@@ -75,7 +76,10 @@ export function build() {
   const { version } = JSON.parse(read('package.json'));
   const strings = Object.fromEntries(LANGS.map((l) => [l, JSON.parse(read(`src/i18n/${l}.json`))]));
   const { services, fetched } = JSON.parse(read('data/services.json'));
-  const index = render({ page: read('src/page.html'), strings, services, fetched, version, core: read('src/core.js'), app: read('src/app.js'), style: styles() });
+  const guides = JSON.parse(read('data/guides.json'));
+  const bad = problems(guides);
+  if (bad.length) throw new Error(`data/guides.json:\n${bad.join('\n')}`);
+  const index = render({ page: read('src/page.html'), strings, services, guides, fetched, version, core: read('src/core.js'), app: read('src/app.js'), style: styles() });
   return { 'index.html': index, 'sw.js': worker(index) };
 }
 

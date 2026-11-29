@@ -1,5 +1,5 @@
 // The app in a real browser, headless, with every request it makes recorded. Opened from disk it searches, builds a
-// letter and switches language with no error. Served over http it caches itself, then, with the server gone, keeps
+// letter, shows the guides and keeps a tick, and switches language with no error. Served over http it caches itself, then, with the server gone, keeps
 // a list, exports it to a file, forgets everything and imports the file back, and asks nothing of another origin.
 // Skipped where no Chrome or Edge is installed, unless REQUIRE_BROWSER is set (CI sets it).
 import assert from 'node:assert/strict';
@@ -59,6 +59,21 @@ test('opened from disk, it searches, builds a letter and switches language, with
   await until(page, "document.querySelector('#letter-body').textContent.trimEnd().endsWith('old.handle')", 'the letter');
   assert.match(await page.evaluate("document.querySelector('#letter-mail').href"), /^mailto:\?subject=Erasure%20request/);
 
+  // The guides: groups, a checked month on each, plain outbound links, and a tick this browser keeps.
+  for (const v of ['checkups', 'search', 'inflow']) {
+    await page.evaluate(`location.hash = '${v}'; true`);
+    await until(page, `!document.querySelector('#${v}').hidden`, `the ${v} view`);
+    assert.ok(await page.evaluate(`document.querySelectorAll('#${v} .guide').length`) >= 3, `groups in ${v}`);
+  }
+  assert.match(await page.evaluate("document.querySelector('#inflow .checked').textContent"), /^Checked [A-Z][a-z]+ \d{4}\. Menus move/);
+  const out = await page.evaluate("[...document.querySelectorAll('.guide a')].filter((a) => !a.hidden).map((a) => [a.protocol, a.target, a.rel, a.referrerPolicy].join(' '))");
+  assert.ok(out.length >= 60, `${out.length} guide links`);
+  assert.deepEqual([...new Set(out)], ['https: _blank noopener noreferrer no-referrer'], 'a guide link is a plain https outbound link');
+  await page.evaluate("location.hash = 'checkups'; true");
+  await until(page, "!document.querySelector('#checkups').hidden", 'the Checkups view');
+  await page.click('#checkups .check input');
+  await until(page, "Object.keys(JSON.parse(localStorage.getItem('fewtrace.checks') || '{}')).length === 1", 'the tick in storage');
+
   await page.click('#lang');
   await until(page, "document.documentElement.lang === 'fr'", 'French');
   assert.equal(await page.evaluate("document.querySelector('#letters-h').textContent"), fr['letters.title']);
@@ -66,6 +81,8 @@ test('opened from disk, it searches, builds a letter and switches language, with
   assert.equal(await page.evaluate("localStorage.getItem('fewtrace.lang')"), 'fr');
   assert.ok(await page.reload(), 'the page script never ran after a reload');
   assert.equal(await page.evaluate("document.querySelector('#start-h').textContent"), fr['start.title'], 'the language is kept');
+  assert.equal(await page.evaluate("document.querySelector('#checkups .check input').checked"), true, 'the tick is kept');
+  assert.match(await page.evaluate("document.querySelector('#checkups .checked').textContent"), /^Vérifié en [a-zéû]+ \d{4}\. Les menus changent/);
   assert.deepEqual(page.errors, []);
 });
 
@@ -123,13 +140,22 @@ test('served over http, it caches itself, then works offline: a list, an export,
     assert.equal(exported.app, 'fewtrace');
     assert.deepEqual(exported.list.map((e) => [e.name, e.state, e.requested, e.note]), [['Dropbox', 'requested', day, 'sent from the old mailbox']]);
 
-    // Forget everything: a confirm first, then nothing of Fewtrace in storage.
+    // A ticked checkup, which forgetting must clear too.
+    await page.evaluate("location.hash = 'checkups'; true");
+    await until(page, "!document.querySelector('#checkups').hidden", 'the Checkups view');
+    await page.click('#checkups .check input');
+    await until(page, "localStorage.getItem('fewtrace.checks') !== null", 'the tick in storage');
+    await page.evaluate("location.hash = 'list'; true");
+    await until(page, "!document.querySelector('#list').hidden", 'My list');
+
+    // Forget everything: a confirm first, then nothing of Fewtrace in storage, nor on screen.
     await page.evaluate("localStorage.setItem('neighbour.app', 'keep me'); true"); // another app on the same origin
     await page.click('#forget');
     assert.equal(await page.evaluate("document.querySelector('#forget-box').hidden"), false, 'forget asks first');
     await page.click('#forget-yes');
     await until(page, "document.querySelectorAll('#ledger > li').length === 0", 'an empty ledger');
     assert.deepEqual(await page.evaluate('Object.keys(localStorage).sort()'), ['neighbour.app'], 'only Fewtrace keys are forgotten');
+    assert.equal(await page.evaluate("document.querySelectorAll('#checkups .check input:checked').length"), 0, 'the ticks are forgotten on screen too');
     assert.equal(await page.evaluate("document.querySelector('#list-empty').hidden"), false, 'the empty state shows');
 
     // Import the file back.
