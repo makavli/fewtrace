@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{@csp}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Fewtrace</title>
+<meta name="description" content="{{meta.description}}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f1ece6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18130e" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>{{@style}}</style>
+</head>
+<body>
+<a class="skip" id="skip" href="#main" data-t="nav.skip">{{nav.skip}}</a>
+<header class="top">
+  <div class="container top-in">
+    <a class="mark" href="#start">Fewtrace</a>
+    <nav class="tabs" aria-label="{{nav.label}}" data-tl="nav.label">
+      <a href="#start" data-t="nav.start">{{nav.start}}</a>
+      <a href="#delete" data-t="nav.delete">{{nav.delete}}</a>
+      <a href="#list"><span data-t="nav.list">{{nav.list}}</span><span id="list-n" class="n" hidden></span></a>
+      <a href="#letters" data-t="nav.letters">{{nav.letters}}</a>
+      <a href="#about" data-t="nav.about">{{nav.about}}</a>
+    </nav>
+    <button id="lang" class="btn quiet" type="button" lang="fr" data-t="lang.switch">{{lang.switch}}</button>
+  </div>
+</header>
+
+<main id="main" class="container">
+<noscript><p class="note" data-t="noscript">{{noscript}}</p></noscript>
+
+<section id="start" class="view" aria-labelledby="start-h">
+  <div class="intro">
+    <h1 id="start-h" tabindex="-1" data-t="start.title">{{start.title}}</h1>
+    <p class="lead" data-t="start.lead">{{start.lead}}</p>
+    <p class="actions"><a class="btn primary" href="#delete" data-t="step4.link">{{step4.link}}</a> <a class="btn quiet" href="#letters" data-t="step4.link2">{{step4.link2}}</a></p>
+  </div>
+  <div class="stays">
+    <h2 data-t="stays.title">{{stays.title}}</h2>
+    <ul class="ruled">
+      <li data-t="stays.law">{{stays.law}}</li>
+      <li data-t="stays.copies">{{stays.copies}}</li>
+      <li data-t="stays.others">{{stays.others}}</li>
+    </ul>
+    <p class="note" data-t="stays.note">{{stays.note}}</p>
+  </div>
+  <h2 class="method-h" data-t="method.title">{{method.title}}</h2>
+  <ol class="method">
+    <li>
+      <h3 data-t="step1.title">{{step1.title}}</h3>
+      <p data-t="step1.text">{{step1.text}}</p>
+    </li>
+    <li>
+      <h3 data-t="step2.title">{{step2.title}}</h3>
+      <p data-t="step2.text">{{step2.text}}</p>
+      <div class="query">
+        <code id="query">welcome OR verify OR "confirm your" OR receipt OR bienvenue OR "votre compte" OR "votre commande"</code>
+        <button id="copy-query" class="btn" type="button" data-t="step2.copy">{{step2.copy}}</button>
+      </div>
+    </li>
+    <li>
+      <h3 data-t="step3.title">{{step3.title}}</h3>
+      <p data-t="step3.text">{{step3.text}}</p>
+      <p class="go"><a href="#list" data-t="step3.link">{{step3.link}}</a></p>
+    </li>
+    <li>
+      <h3 data-t="step4.title">{{step4.title}}</h3>
+      <p data-t="step4.text">{{step4.text}}</p>
+      <p class="go"><a href="#delete" data-t="step4.link">{{step4.link}}</a> <a href="#letters" data-t="step4.link2">{{step4.link2}}</a></p>
+    </li>
+    <li>
+      <h3 data-t="step5.title">{{step5.title}}</h3>
+      <p data-t="step5.text">{{step5.text}}</p>
+      <p class="go"><a href="#letters" data-kind="reminder" data-t="step5.link">{{step5.link}}</a> <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-t="step5.cnil">{{step5.cnil}}</a> <a href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-t="step5.edpb">{{step5.edpb}}</a></p>
+    </li>
+    <li>
+      <h3 data-t="step6.title">{{step6.title}}</h3>
+      <p data-t="step6.text">{{step6.text}}</p>
+    </li>
+  </ol>
+</section>
+
+<section id="delete" class="view" aria-labelledby="delete-h">
+  <h2 id="delete-h" tabindex="-1" data-t="delete.title">{{delete.title}}</h2>
+  <p class="lead" data-t="delete.lead">{{delete.lead}}</p>
+  <div class="find">
+    <label class="field grow"><span data-t="delete.search.label">{{delete.search.label}}</span><input id="q" type="search" autocomplete="off" spellcheck="false" maxlength="100" placeholder="{{delete.search.placeholder}}" data-tp="delete.search.placeholder"></label>
+    <label class="field"><span data-t="delete.filter.label">{{delete.filter.label}}</span><select id="difficulty">
+      <option value="" data-t="difficulty.any">{{difficulty.any}}</option>
+      <option value="easy" data-t="difficulty.easy">{{difficulty.easy}}</option>
+      <option value="medium" data-t="difficulty.medium">{{difficulty.medium}}</option>
+      <option value="hard" data-t="difficulty.hard">{{difficulty.hard}}</option>
+      <option value="limited" data-t="difficulty.limited">{{difficulty.limited}}</option>
+      <option value="impossible" data-t="difficulty.impossible">{{difficulty.impossible}}</option>
+    </select></label>
+  </div>
+  <p class="note" data-t="delete.legend">{{delete.legend}}</p>
+  <h3 id="count" class="count" aria-live="polite" data-t="delete.popular">{{delete.popular}}</h3>
+  <ul id="results" class="results"></ul>
+  <div id="none" class="empty" hidden>
+    <p data-t="delete.none">{{delete.none}}</p>
+    <button id="custom" class="btn" type="button"></button>
+  </div>
+  <button id="more" class="btn" type="button" data-t="delete.more" hidden>{{delete.more}}</button>
+</section>
+
+<section id="list" class="view" aria-labelledby="list-h">
+  <h2 id="list-h" tabindex="-1" data-t="list.title">{{list.title}}</h2>
+  <p class="lead" data-t="list.lead">{{list.lead}}</p>
+  <div id="list-empty" class="empty">
+    <p data-t="list.empty">{{list.empty}}</p>
+    <a class="btn" href="#delete" data-t="list.empty.action">{{list.empty.action}}</a>
+  </div>
+  <ol id="ledger" class="ledger"></ol>
+  <form id="add-form" class="add-row">
+    <label class="field grow"><span data-t="list.add.label">{{list.add.label}}</span><input id="add-name" maxlength="200" autocomplete="off" placeholder="{{list.add.placeholder}}" data-tp="list.add.placeholder"></label>
+    <button class="btn" type="submit" data-t="list.add.button">{{list.add.button}}</button>
+  </form>
+  <div class="data">
+    <h3 data-t="data.title">{{data.title}}</h3>
+    <p class="note" data-t="data.note">{{data.note}}</p>
+    <div class="actions">
+      <button id="export" class="btn" type="button" data-t="data.export">{{data.export}}</button>
+      <input id="import" class="visually-hidden" type="file" accept=".json,application/json">
+      <label class="btn" for="import"><span data-t="data.import.label">{{data.import.label}}</span></label>
+      <button id="forget" class="btn danger" type="button" aria-expanded="false" aria-controls="forget-box" data-t="data.forget">{{data.forget}}</button>
+    </div>
+    <div id="forget-box" class="confirm" hidden>
+      <p data-t="data.forget.note">{{data.forget.note}}</p>
+      <div class="actions">
+        <button id="forget-yes" class="btn danger" type="button" data-t="data.forget.confirm">{{data.forget.confirm}}</button>
+        <button id="forget-no" class="btn" type="button" data-t="data.forget.cancel">{{data.forget.cancel}}</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="letters" class="view" aria-labelledby="letters-h">
+  <h2 id="letters-h" tabindex="-1" data-t="letters.title">{{letters.title}}</h2>
+  <p class="lead" data-t="letters.lead">{{letters.lead}}</p>
+  <div class="letter-grid">
+    <form id="letter-form" class="letter-form">
+      <fieldset class="kinds">
+        <legend data-t="letters.kind.label">{{letters.kind.label}}</legend>
+        <label class="choice"><input type="radio" name="kind" value="erasure" checked><span data-t="kind.erasure">{{kind.erasure}}</span></label>
+        <label class="choice"><input type="radio" name="kind" value="access"><span data-t="kind.access">{{kind.access}}</span></label>
+        <label class="choice"><input type="radio" name="kind" value="objection"><span data-t="kind.objection">{{kind.objection}}</span></label>
+        <label class="choice"><input type="radio" name="kind" value="reminder"><span data-t="kind.reminder">{{kind.reminder}}</span></label>
+      </fieldset>
+      <label class="field"><span data-t="letters.service.label">{{letters.service.label}}</span><input id="l-service" maxlength="200" autocomplete="off" placeholder="{{letters.service.placeholder}}" data-tp="letters.service.placeholder"></label>
+      <label class="field"><span data-t="letters.to.label">{{letters.to.label}}</span><input id="l-to" type="email" maxlength="200" autocomplete="off" placeholder="{{letters.to.placeholder}}" data-tp="letters.to.placeholder"><small data-t="letters.to.hint">{{letters.to.hint}}</small></label>
+      <label class="field"><span data-t="letters.login.label">{{letters.login.label}}</span><input id="l-login" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="{{letters.login.placeholder}}" data-tp="letters.login.placeholder"><small data-t="letters.login.hint">{{letters.login.hint}}</small></label>
+      <label class="field" id="l-date-field" hidden><span data-t="letters.date.label">{{letters.date.label}}</span><input id="l-date" type="date"></label>
+      <label class="field"><span data-t="letters.lang.label">{{letters.lang.label}}</span><select id="l-lang">
+        <option value="en" data-t="letters.lang.en">{{letters.lang.en}}</option>
+        <option value="fr" data-t="letters.lang.fr">{{letters.lang.fr}}</option>
+      </select></label>
+    </form>
+    <div class="paper">
+      <p id="letter-wait" class="note" data-t="letters.wait">{{letters.wait}}</p>
+      <div id="letter-ready" hidden>
+        <p class="label" data-t="letters.subject">{{letters.subject}}</p>
+        <p id="letter-subject" class="subject"></p>
+        <p class="label" data-t="letters.body">{{letters.body}}</p>
+        <pre id="letter-body" class="letter-body" tabindex="0"></pre>
+        <div class="actions">
+          <button id="letter-copy" class="btn primary" type="button" data-t="letters.copy">{{letters.copy}}</button>
+          <a id="letter-mail" class="btn" data-t="letters.mail">{{letters.mail}}</a>
+        </div>
+        <p class="note" data-t="letters.mail.note">{{letters.mail.note}}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="about" class="view" aria-labelledby="about-h">
+  <h2 id="about-h" tabindex="-1" data-t="about.title">{{about.title}}</h2>
+  <p class="lead" data-t="about.what">{{about.what}}</p>
+  <div class="about-grid">
+    <div>
+      <h3 data-t="about.walls.title">{{about.walls.title}}</h3>
+      <ul class="ruled">
+        <li data-t="about.wall1">{{about.wall1}}</li>
+        <li data-t="about.wall2">{{about.wall2}}</li>
+        <li data-t="about.wall3">{{about.wall3}}</li>
+      </ul>
+    </div>
+    <div>
+      <h3 data-t="about.verify.title">{{about.verify.title}}</h3>
+      <p data-t="about.verify.text">{{about.verify.text}}</p>
+      <p class="note" data-t="about.help">{{about.help}}</p>
+    </div>
+    <div>
+      <h3 data-t="about.credits.title">{{about.credits.title}}</h3>
+      <p data-t="about.credits.jdm">{{about.credits.jdm}}</p>
+      <p class="go"><a href="https://github.com/jdm-contrib/jdm" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-t="about.credits.jdm.link">{{about.credits.jdm.link}}</a></p>
+      <p data-t="about.credits.cnil">{{about.credits.cnil}}</p>
+      <p class="go"><a href="https://www.cnil.fr/fr/modeles/courrier" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-t="about.credits.cnil.link">{{about.credits.cnil.link}}</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="container"><p data-t="about.version">{{about.version}}</p></div>
+</footer>
+
+<p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
+<div id="toast" class="toast" aria-hidden="true"></div>
+
+<template id="svc-tpl">
+  <li class="svc">
+    <div class="svc-head"><h3 class="svc-name"></h3><span class="diff"></span></div>
+    <p class="svc-notes"></p>
+    <p class="svc-mail" hidden><span data-t="svc.mail"></span> <span class="addr"></span></p>
+    <div class="actions">
+      <a class="btn out" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-t="svc.open"></a>
+      <button class="btn quiet letter" type="button" data-t="svc.letter"></button>
+      <button class="btn add" type="button" aria-pressed="false" data-t="svc.add"></button>
+    </div>
+  </li>
+</template>
+
+<template id="entry-tpl">
+  <li class="entry">
+    <div class="entry-head"><h3 class="entry-name"></h3><a class="out" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-t="list.open" hidden></a></div>
+    <div class="entry-fields">
+      <label class="field"><span data-t="list.decision.label"></span><select class="decision">
+        <option value="erase" data-t="decision.erase"></option>
+        <option value="lock" data-t="decision.lock"></option>
+        <option value="keep" data-t="decision.keep"></option>
+      </select></label>
+      <label class="field"><span data-t="list.state.label"></span><select class="state">
+        <option value="todo" data-t="state.todo"></option>
+        <option value="requested" data-t="state.requested"></option>
+        <option value="done" data-t="state.done"></option>
+        <option value="refused" data-t="state.refused"></option>
+      </select></label>
+      <label class="field"><span data-t="list.requested.label"></span><input class="requested" type="date"></label>
+      <label class="field grow"><span data-t="list.note.label"></span><input class="note-in" maxlength="2000" autocomplete="off" data-tp="list.note.placeholder"></label>
+    </div>
+    <p class="overdue" hidden><span data-t="list.overdue"></span> <button class="btn link reminder" type="button" data-t="list.reminder"></button></p>
+    <div class="actions">
+      <button class="btn quiet letter" type="button" data-t="list.letter"></button>
+      <button class="btn quiet remove" type="button" data-t="list.remove"></button>
+    </div>
+  </li>
+</template>
+
+<template id="undo-tpl">
+  <li class="entry gone"><p><span class="gone-text"></span> <button class="btn link undo" type="button" data-t="list.undo"></button></p></li>
+</template>
+<script>{{@script}}</script>
+</body>
+</html>
