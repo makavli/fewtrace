@@ -14,6 +14,15 @@ Fewtrace is built so that nothing you type in it can leave your device.
   removes it; an export is a JSON file you keep.
 - **Outbound links only.** A link to a service opens that service's own site in a new tab, with no referrer. "Open in
   my mail" hands the letter to your own mail app; Fewtrace sends nothing.
+- **No frame.** Opened inside another site's page, Fewtrace hides itself and stops, so no other site can steer your
+  clicks onto its buttons.
+
+## Its address
+
+A browser keeps a page's storage per origin (scheme, host and port), not per page. On a `<account>.github.io`
+address, every project site of that account shares one origin, so their scripts could read Fewtrace's list and its
+offline copy. If you host your own copy, give it an origin of its own (a custom domain or subdomain), or keep every
+other site on that origin free of scripts you do not control.
 
 ## Check it yourself
 

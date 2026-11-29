@@ -47,10 +47,14 @@ function styles() {
   return `${head}${read('src/tokens.css')}${read('src/base.css')}${own.slice(head.length)}`;
 }
 
+// Framed by another page, the app hides and stops before anything else runs: a frame could steer clicks onto Forget
+// everything, and a meta policy cannot carry frame-ancestors.
+const GUARD = "if (top !== self) { document.documentElement.hidden = true; throw new Error('Fewtrace runs in its own tab, not in a frame.'); }";
+
 // The page: every {{key}} takes the English string (escaped), {{@csp}}, {{@style}} and {{@script}} their parts.
 export function render({ page, strings, services, guides, fetched, version, core, app, style }) {
   const meta = { count: services.length, fetched, version };
-  const script = `'use strict';\nconst SERVICES = ${data(services)};\nconst GUIDES = ${data(guides)};\nconst STRINGS = ${data(strings)};\nconst META = ${data(meta)};\n${core}\n${app}`;
+  const script = `'use strict';\n${GUARD}\nconst SERVICES = ${data(services)};\nconst GUIDES = ${data(guides)};\nconst STRINGS = ${data(strings)};\nconst META = ${data(meta)};\n${core}\n${app}`;
   const vars = { count: services.length.toLocaleString('en'), fetched: new Date(`${fetched}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), version };
   const parts = { csp: policy(script, style), style, script };
   return page.replace(/\{\{(@?)([\w.]+)\}\}/g, (_, raw, key) => {

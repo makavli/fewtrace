@@ -33,7 +33,8 @@ the list kept in your browser only. See [SECURITY.md](SECURITY.md) for how to ch
 ## Use it
 
 Open `index.html` from a release, or the project's GitHub Pages site and install it from there (Chrome, Edge, or
-Safari's "Add to Dock" / "Add to Home Screen"). Installed, it works with your connection off.
+Safari's "Add to Dock" / "Add to Home Screen"). Installed, it works with your connection off. To host your own
+copy, see [SECURITY.md](SECURITY.md#its-address) first: it wants an origin of its own.
 
 ## Develop
 

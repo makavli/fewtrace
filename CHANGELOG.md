@@ -12,6 +12,11 @@
 - Every item links the official page it was read from and says when; tick what you have done, and the ticks stay
   in this browser. A test refuses any item without an https source, a checked day or both languages, and
   `npm run guides` lists the ones older than six months.
+- Sturdier: inside another site's frame the app hides itself and stops; two open tabs keep one list, and neither
+  writes back a stale copy or a forgotten one; a saved list the app cannot read is kept aside as `fewtrace.backup`
+  instead of being replaced; the offline copy never refills itself with a redirected answer; a link that is not
+  http(s) is never shown.
+- Hosting your own copy: SECURITY.md says why it wants an origin of its own.
 
 ## 0.1.0 (2026-11-29)
 

@@ -4,7 +4,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const LANGS = ['en', 'fr'];
-  const KEY = { list: 'fewtrace.list', lang: 'fewtrace.lang', checks: 'fewtrace.checks' };
+  const KEY = { list: 'fewtrace.list', lang: 'fewtrace.lang', checks: 'fewtrace.checks', backup: 'fewtrace.backup' };
   const GUIDE_VIEWS = ['checkups', 'search', 'inflow'];
   const VIEWS = ['start', 'delete', ...GUIDE_VIEWS, 'list', 'letters', 'about'];
   const PAGE = 30;
@@ -13,7 +13,7 @@
   let refused = false;
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch { if (!refused) { refused = true; say(t('status.nostore')); } } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch { if (!refused) { refused = true; say(t('status.nostore')); } return false; } },
     forget() { try { for (const k of Object.keys(localStorage)) if (k.startsWith('fewtrace.')) localStorage.removeItem(k); } catch { /* nothing was kept */ } },
   };
 
@@ -71,10 +71,18 @@
   }
   const go = (id) => { if (location.hash === `#${id}`) route(true); else location.hash = id; };
 
-  // The list.
-  const load = () => { try { const raw = store.get(KEY.list); return raw ? readImport(raw) : []; } catch { return []; } };
+  // The list. One the app cannot read is kept aside, and said, before the next save replaces it; when the copy fails
+  // too, the list is never saved over (until Forget everything) and the app works from memory.
+  let unsaved = false;
+  const load = () => {
+    const raw = store.get(KEY.list);
+    try { return raw ? readImport(raw) : []; } catch {
+      if (store.set(KEY.backup, raw)) say(t('status.unreadable')); else unsaved = true;
+      return [];
+    }
+  };
   let list = load();
-  const save = () => { store.set(KEY.list, JSON.stringify({ app: 'fewtrace', version: 1, list })); count(); };
+  const save = () => { if (!unsaved) store.set(KEY.list, JSON.stringify({ app: 'fewtrace', version: 1, list })); count(); };
   const find = (name) => list.findIndex((e) => e.name.toLowerCase() === name.toLowerCase());
   function count() {
     const n = $('#list-n');
@@ -173,7 +181,7 @@
     notes.lang = fr || lang === 'en' ? lang : 'en'; // a French page shows English notes where none were translated
     notes.hidden = !notes.textContent;
     const out = $('a.out', li);
-    out.href = serviceLink(s);
+    if (serviceLink(s)) out.href = serviceLink(s); else out.hidden = true;
     if (s.email) { $('.svc-mail', li).hidden = false; $('.addr', li).textContent = s.email; }
     $('.letter', li).addEventListener('click', () => openLetter({ service: s.name, to: s.email }));
     const btn = $('.add', li);
@@ -197,7 +205,8 @@
 
   // The guides: groups of items, each a box the user ticks and a link to the service's own page. A tick keeps the
   // item's id and the day, in this browser.
-  const ticks = (() => { try { const v = JSON.parse(store.get(KEY.checks)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } })();
+  const loadTicks = () => { try { const v = JSON.parse(store.get(KEY.checks)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+  let ticks = loadTicks();
   function checkItem(it) {
     const li = clone('#check-tpl');
     const box = $('input', li);
@@ -210,9 +219,11 @@
       if (box.checked) ticks[it.id] = today(); else delete ticks[it.id];
       store.set(KEY.checks, JSON.stringify(ticks));
     });
-    $('a.act', li).href = it.url ?? it.source;
+    // The build checks every link already; the page checks again where each one is set.
+    const act = $('a.act', li);
     const help = $('a.help', li);
-    if (it.url) { help.href = it.source; help.hidden = false; }
+    if (webLink(it.url ?? it.source)) act.href = it.url ?? it.source; else act.hidden = true;
+    if (it.url && webLink(it.source)) { help.href = it.source; help.hidden = false; }
     return li;
   }
   function renderGuides() {
@@ -310,14 +321,21 @@
   $('#forget-no').addEventListener('click', () => { forgetBox(false); $('#forget').focus(); });
   $('#forget-yes').addEventListener('click', () => {
     store.forget();
+    unsaved = false;
     list = [];
-    for (const k of Object.keys(ticks)) delete ticks[k];
+    ticks = {};
     renderGuides();
     renderList();
     renderResults();
     forgetBox(false);
     $('#forget').focus();
     say(t('status.forgot'), true);
+  });
+
+  // Another tab of the app saved or forgot: take its list and ticks, so this tab never writes back a stale copy.
+  addEventListener('storage', (ev) => {
+    if (ev.key === KEY.list || ev.key === null) { list = load(); renderList(); renderResults(); }
+    if (ev.key === KEY.checks || ev.key === null) { ticks = loadTicks(); renderGuides(); }
   });
 
   $('#letter-form').addEventListener('submit', (ev) => ev.preventDefault());
