@@ -1,0 +1,19 @@
+{
+  "name": "fewtrace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Leave few traces: an offline app that helps you delete accounts, lock down what stays and stop new traces. It never connects to anything.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "icons": "node tools/icons.mjs",
+    "catalogue": "node tools/catalogue.mjs",
+    "bump": "node tools/bump.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "check": "node tools/build.mjs --check && npm test"
+  }
+}
