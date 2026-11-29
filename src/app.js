@@ -1,11 +1,12 @@
-// Fewtrace's page script. The build puts SERVICES (the catalogue), STRINGS (en, fr) and META before it, then
+// Fewtrace's page script. The build puts SERVICES (the catalogue), GUIDES, STRINGS (en, fr) and META before it, then
 // src/core.js. It reads and writes this browser's localStorage and nothing else: no request, no cookie, no other store.
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const LANGS = ['en', 'fr'];
-  const KEY = { list: 'fewtrace.list', lang: 'fewtrace.lang' };
-  const VIEWS = ['start', 'delete', 'list', 'letters', 'about'];
+  const KEY = { list: 'fewtrace.list', lang: 'fewtrace.lang', checks: 'fewtrace.checks' };
+  const GUIDE_VIEWS = ['checkups', 'search', 'inflow'];
+  const VIEWS = ['start', 'delete', ...GUIDE_VIEWS, 'list', 'letters', 'about'];
   const PAGE = 30;
 
   // Storage can be refused (a private window, a policy): the app then keeps everything in memory and says so once.
@@ -194,6 +195,38 @@
     $('#custom').hidden = !q;
   }
 
+  // The guides: groups of items, each a box the user ticks and a link to the service's own page. A tick keeps the
+  // item's id and the day, in this browser.
+  const ticks = (() => { try { const v = JSON.parse(store.get(KEY.checks)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } })();
+  function checkItem(it) {
+    const li = clone('#check-tpl');
+    const box = $('input', li);
+    const text = $('.check-text', li);
+    text.textContent = it[lang];
+    text.id = `check-${it.id}`; // each link says which item it opens
+    for (const a of $$('a', li)) a.setAttribute('aria-describedby', text.id);
+    box.checked = Object.hasOwn(ticks, it.id);
+    box.addEventListener('change', () => {
+      if (box.checked) ticks[it.id] = today(); else delete ticks[it.id];
+      store.set(KEY.checks, JSON.stringify(ticks));
+    });
+    $('a.act', li).href = it.url ?? it.source;
+    const help = $('a.help', li);
+    if (it.url) { help.href = it.source; help.hidden = false; }
+    return li;
+  }
+  function renderGuides() {
+    for (const v of GUIDE_VIEWS) {
+      $(`#${v}-groups`).replaceChildren(...GUIDES[v].map((g) => {
+        const el = clone('#guide-tpl');
+        $('.guide-name', el).textContent = g[lang];
+        $('.checked', el).textContent = t('guide.checked', { date: monthYear(g.items.map((it) => it.checked).sort()[0], lang) }); // the oldest item's month
+        $('.checks', el).replaceChildren(...g.items.map(checkItem));
+        return el;
+      }));
+    }
+  }
+
   // Letters, built on this device. The sign-in is never stored.
   let letterLangChosen = false;
   function openLetter({ kind = 'erasure', service = '', to = '', date = '' }) {
@@ -225,6 +258,7 @@
     apply();
     renderResults();
     renderList();
+    renderGuides();
     renderLetter();
   }
 
@@ -277,6 +311,8 @@
   $('#forget-yes').addEventListener('click', () => {
     store.forget();
     list = [];
+    for (const k of Object.keys(ticks)) delete ticks[k];
+    renderGuides();
     renderList();
     renderResults();
     forgetBox(false);

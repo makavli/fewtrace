@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 (2026-11-29)
+
+- Checkups: a light lock for Google, Microsoft, Apple, Facebook, Instagram, TikTok, LinkedIn, Snapchat and Amazon:
+  who finds you by phone or mail, who sees what you post, ads, activity from other sites, connected apps, AI
+  training, and a copy of your data.
+- Search & leaks: removing search results about you (Google, Bing), what to do after a breach, and leaving data
+  brokers' and sales-call lists (California's DROP, Acxiom, Experian UK, the UK's TPS; France's Bloctel has ended).
+- New traces: mail aliases, a password manager and 2-step verification, photo locations and document data, browser
+  tracking, and the advertising ID and app permissions on Windows, Android and iPhone.
+- Every item links the official page it was read from and says when; tick what you have done, and the ticks stay
+  in this browser. A test refuses any item without an https source, a checked day or both languages, and
+  `npm run guides` lists the ones older than six months.
+
 ## 0.1.0 (2026-11-29)
 
 - First version: Start (the six-step method, and what stays whatever you do), Delete (a searchable catalogue of

@@ -22,6 +22,9 @@
     <nav class="tabs" aria-label="{{nav.label}}" data-tl="nav.label">
       <a href="#start" data-t="nav.start">{{nav.start}}</a>
       <a href="#delete" data-t="nav.delete">{{nav.delete}}</a>
+      <a href="#checkups" data-t="nav.checkups">{{nav.checkups}}</a>
+      <a href="#search" data-t="nav.search">{{nav.search}}</a>
+      <a href="#inflow" data-t="nav.inflow">{{nav.inflow}}</a>
       <a href="#list"><span data-t="nav.list">{{nav.list}}</span><span id="list-n" class="n" hidden></span></a>
       <a href="#letters" data-t="nav.letters">{{nav.letters}}</a>
       <a href="#about" data-t="nav.about">{{nav.about}}</a>
@@ -61,11 +64,12 @@
         <code id="query">welcome OR verify OR "confirm your" OR receipt OR bienvenue OR "votre compte" OR "votre commande"</code>
         <button id="copy-query" class="btn" type="button" data-t="step2.copy">{{step2.copy}}</button>
       </div>
+      <p class="go"><a href="#search" data-t="step2.link">{{step2.link}}</a></p>
     </li>
     <li>
       <h3 data-t="step3.title">{{step3.title}}</h3>
       <p data-t="step3.text">{{step3.text}}</p>
-      <p class="go"><a href="#list" data-t="step3.link">{{step3.link}}</a></p>
+      <p class="go"><a href="#list" data-t="step3.link">{{step3.link}}</a> <a href="#checkups" data-t="step3.link2">{{step3.link2}}</a></p>
     </li>
     <li>
       <h3 data-t="step4.title">{{step4.title}}</h3>
@@ -80,6 +84,7 @@
     <li>
       <h3 data-t="step6.title">{{step6.title}}</h3>
       <p data-t="step6.text">{{step6.text}}</p>
+      <p class="go"><a href="#inflow" data-t="step6.link">{{step6.link}}</a></p>
     </li>
   </ol>
 </section>
@@ -106,6 +111,27 @@
     <button id="custom" class="btn" type="button"></button>
   </div>
   <button id="more" class="btn" type="button" data-t="delete.more" hidden>{{delete.more}}</button>
+</section>
+
+<section id="checkups" class="view" aria-labelledby="checkups-h">
+  <h2 id="checkups-h" tabindex="-1" data-t="checkups.title">{{checkups.title}}</h2>
+  <p class="lead" data-t="checkups.lead">{{checkups.lead}}</p>
+  <p class="note" data-t="guide.note">{{guide.note}}</p>
+  <div id="checkups-groups" class="guides"></div>
+</section>
+
+<section id="search" class="view" aria-labelledby="search-h">
+  <h2 id="search-h" tabindex="-1" data-t="search.title">{{search.title}}</h2>
+  <p class="lead" data-t="search.lead">{{search.lead}}</p>
+  <p class="note" data-t="guide.note">{{guide.note}}</p>
+  <div id="search-groups" class="guides"></div>
+</section>
+
+<section id="inflow" class="view" aria-labelledby="inflow-h">
+  <h2 id="inflow-h" tabindex="-1" data-t="inflow.title">{{inflow.title}}</h2>
+  <p class="lead" data-t="inflow.lead">{{inflow.lead}}</p>
+  <p class="note" data-t="guide.note">{{guide.note}}</p>
+  <div id="inflow-groups" class="guides"></div>
 </section>
 
 <section id="list" class="view" aria-labelledby="list-h">
@@ -248,6 +274,21 @@
       <button class="btn quiet letter" type="button" data-t="list.letter"></button>
       <button class="btn quiet remove" type="button" data-t="list.remove"></button>
     </div>
+  </li>
+</template>
+
+<template id="guide-tpl">
+  <div class="guide">
+    <h3 class="guide-name"></h3>
+    <p class="note checked"></p>
+    <ul class="checks"></ul>
+  </div>
+</template>
+
+<template id="check-tpl">
+  <li class="check">
+    <label class="tick"><input type="checkbox"><span class="check-text"></span></label>
+    <p class="go"><a class="act" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-t="guide.open"></a> <a class="help" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-t="guide.help" hidden></a></p>
   </li>
 </template>
 
