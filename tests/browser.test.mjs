@@ -1,16 +1,18 @@
 // The app in a real browser, headless, with every request it makes recorded. Opened from disk it searches, builds a
 // letter, shows the guides and keeps a tick, and switches language with no error. Served over http it caches itself, then, with the server gone, keeps
 // a list, exports it to a file, forgets everything and imports the file back, and asks nothing of another origin.
+// It also hides inside another site's frame, keeps two tabs on one list, keeps an unreadable list aside, never caches
+// a redirected answer, and shows no link that is not http(s).
 // Skipped where no Chrome or Edge is installed, unless REQUIRE_BROWSER is set (CI sets it).
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { CACHED } from '../tools/build.mjs';
+import { CACHED, render } from '../tools/build.mjs';
 import { findBrowser, launch } from '../tools/browser.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -30,6 +32,46 @@ async function until(page, expression, what) {
   assert.fail(`timed out waiting for ${what}`);
 }
 const shown = (sel) => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => !e.closest('[hidden]'))`;
+
+// The built app over http on 127.0.0.1, under /fewtrace/ as GitHub Pages serves it. A path in `routes` is answered
+// by its handler first: another site's page, a redirect.
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const base = '/fewtrace/';
+async function serve() {
+  const served = new Set([...CACHED.filter((f) => f !== './'), 'sw.js']);
+  const routes = {};
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    if (Object.hasOwn(routes, path)) return routes[path](res);
+    const file = path === base ? 'index.html' : path.startsWith(base) ? path.slice(base.length) : '';
+    if (!served.has(file)) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] }).end(readFileSync(join(root, file)));
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const { port } = server.address();
+  const stop = () => new Promise((ok) => { server.closeAllConnections(); server.close(() => ok()); });
+  return { origin: `http://127.0.0.1:${port}`, port, routes, stop };
+}
+
+test('framed by another site, it hides itself and stops', { skip, timeout }, async () => {
+  const app = await serve();
+  try {
+    app.routes['/frame.html'] = (res) => res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><iframe src="${app.origin}${base}" width="900" height="700"></iframe>`);
+    const page = await browser.page();
+    await page.goto(`http://localhost:${app.port}/frame.html`, false); // localhost and 127.0.0.1: two sites
+    // The frame runs in another site's process: find its target and ask it there.
+    let frame;
+    for (let i = 0; i < 100 && !frame; i++, await delay(50)) frame = (await browser.send('Target.getTargets')).targetInfos.find((t) => t.type === 'iframe' && t.url.startsWith(app.origin));
+    assert.ok(frame, 'no frame of the app found');
+    const { sessionId } = await browser.send('Target.attachToTarget', { targetId: frame.targetId, flatten: true });
+    const ask = async (expression) => (await browser.send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+    assert.equal(await ask("document.readyState"), 'complete');
+    assert.equal(await ask("getComputedStyle(document.documentElement).display"), 'none', 'the framed page shows');
+    assert.equal(await ask("document.documentElement.dataset.ready ?? 'stopped'"), 'stopped', 'the framed page script ran on');
+  } finally {
+    await app.stop();
+  }
+});
 
 test('opened from disk, it searches, builds a letter and switches language, with no error', { skip, timeout }, async () => {
   const page = await browser.page();
@@ -86,18 +128,116 @@ test('opened from disk, it searches, builds a letter and switches language, with
   assert.deepEqual(page.errors, []);
 });
 
+test('a link that is not http(s) never reaches the page, whatever the data holds', { skip, timeout }, async () => {
+  // render() without build()'s guide check: the page's own check at each link is all that stands.
+  const src = (p) => readFileSync(join(root, p), 'utf8');
+  const services = [
+    { name: 'Good', domains: ['good.example'], difficulty: 'easy', url: 'https://good.example/delete', popular: true },
+    { name: 'Bad', domains: ['bad.example'], difficulty: 'easy', url: 'javascript:alert(1)', popular: true },
+  ];
+  const item = (id, links) => ({ id, en: id, fr: id, checked: '2026-11-01', ...links });
+  const guides = {
+    checkups: [{ en: 'G', fr: 'G', items: [item('bad-url', { url: 'javascript:alert(2)', source: 'https://help.example/' }), item('bad-source', { source: 'javascript:alert(3)' })] }],
+    search: [],
+    inflow: [],
+  };
+  const dir = mkdtempSync(join(tmpdir(), 'fewtrace-page-'));
+  try {
+    writeFileSync(join(dir, 'index.html'), render({ page: src('src/page.html'), strings: { en, fr }, services, guides, fetched: '2026-11-01', version: '0.0.0', core: src('src/core.js'), app: src('src/app.js'), style: src('src/base.css') }));
+    const page = await browser.page();
+    assert.ok(await page.goto(pathToFileURL(join(dir, 'index.html')).href), 'the page script never ran');
+    const links = await page.evaluate("[...document.querySelectorAll('#results a.out, .guide a')].filter((a) => !a.hidden).map((a) => a.href).sort()");
+    assert.deepEqual(links, ['https://good.example/delete', 'https://help.example/']); // the ready flag says the script ran to its end
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an unreadable list is kept aside and said, and the next save leaves the copy', { skip, timeout }, async () => {
+  const page = await browser.page();
+  assert.ok(await page.goto(pathToFileURL(join(root, 'index.html')).href), 'the page script never ran');
+  const raw = '{"app":"fewtrace","version":1,"list":[{"name":"Acme"}'; // cut short
+  await page.evaluate(`localStorage.setItem('fewtrace.list', ${JSON.stringify(raw)}); true`);
+  assert.ok(await page.reload(), 'the page script never ran after a reload');
+  assert.equal(await page.evaluate("localStorage.getItem('fewtrace.backup')"), raw, 'the unreadable list is not kept');
+  await until(page, `document.querySelector('#toast').textContent === ${JSON.stringify(en['status.unreadable'])}`, 'the message');
+  await page.evaluate("(() => { document.querySelector('#add-name').value = 'Bolt'; document.querySelector('#add-form').requestSubmit(); return true; })()");
+  assert.match(await page.evaluate("localStorage.getItem('fewtrace.list')"), /"Bolt"/);
+  assert.equal(await page.evaluate("localStorage.getItem('fewtrace.backup')"), raw, 'the save overwrote the copy');
+
+  // A store too full for the copy: the app says it keeps nothing, and the unreadable list is never saved over.
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: "const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'fewtrace.backup') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };" });
+  await page.evaluate(`localStorage.removeItem('fewtrace.backup'); localStorage.setItem('fewtrace.list', ${JSON.stringify(raw)}); true`);
+  assert.ok(await page.reload(), 'the page script never ran after a reload');
+  await until(page, `document.querySelector('#toast').textContent === ${JSON.stringify(en['status.nostore'])}`, 'the no-store message');
+  await page.evaluate("(() => { document.querySelector('#add-name').value = 'Crux'; document.querySelector('#add-form').requestSubmit(); return true; })()");
+  assert.equal(await page.evaluate("localStorage.getItem('fewtrace.list')"), raw, 'the unreadable list was saved over');
+
+  // Another tab, whose copy works, saves a good list over it: the first tab takes it and saves again.
+  const other = await browser.page();
+  assert.ok(await other.goto(pathToFileURL(join(root, 'index.html')).href), 'the page script never ran in the other tab');
+  await other.evaluate("(() => { document.querySelector('#add-name').value = 'Dove'; document.querySelector('#add-form').requestSubmit(); return true; })()");
+  await until(page, "document.querySelector('#ledger .entry-name')?.textContent === 'Dove'", "the other tab's list");
+  await page.evaluate("(() => { document.querySelector('#add-name').value = 'Echo'; document.querySelector('#add-form').requestSubmit(); return true; })()");
+  assert.equal(await page.evaluate("JSON.parse(localStorage.getItem('fewtrace.list')).list.map((e) => e.name).join()"), 'Echo,Dove', 'the first tab never saves again');
+  assert.deepEqual([...page.errors, ...other.errors], []);
+});
+
+test('two tabs keep one list: each shows what the other saves, and forgetting in one empties both', { skip, timeout }, async () => {
+  const app = await serve();
+  try {
+    const a = await browser.page();
+    const b = await browser.page();
+    for (const p of [a, b]) assert.ok(await p.goto(app.origin + base), 'the page script never ran');
+    const add = (p, name) => p.evaluate(`(() => { document.querySelector('#add-name').value = ${JSON.stringify(name)}; document.querySelector('#add-form').requestSubmit(); return true; })()`);
+    const names = (p) => p.evaluate("[...document.querySelectorAll('#ledger .entry-name')].map((h) => h.textContent).join()");
+    const stored = (p) => p.evaluate("JSON.parse(localStorage.getItem('fewtrace.list') || '{\"list\":[]}').list.map((e) => e.name).join()");
+    const tick = "document.querySelector('#checkups .check input').checked";
+
+    await add(a, 'Acme');
+    await until(b, "document.querySelector('#list-n').textContent === '1'", "the other tab's add in the count");
+    assert.equal(await names(b), 'Acme');
+    await a.evaluate("document.querySelector('#checkups .check input').click(); true");
+    await until(b, tick, "the other tab's tick");
+    await add(b, 'Bolt');
+    assert.equal(await stored(b), 'Bolt,Acme', 'a stale tab overwrote the list');
+    await until(a, "document.querySelectorAll('#ledger > li').length === 2", 'both entries in the first tab');
+
+    await a.evaluate("document.querySelector('#forget-yes').click(); true");
+    await until(b, "document.querySelectorAll('#ledger > li').length === 0", 'an empty ledger in the other tab');
+    assert.equal(await b.evaluate(tick), false, 'the tick is forgotten in the other tab');
+    await add(b, 'Crux');
+    assert.equal(await stored(b), 'Crux', 'a stale tab brought a forgotten list back');
+    assert.deepEqual([...a.errors, ...b.errors], []);
+  } finally {
+    await app.stop();
+  }
+});
+
+test('the worker never refills its cache with a redirected answer', { skip, timeout }, async () => {
+  const app = await serve();
+  try {
+    const page = await browser.page();
+    assert.ok(await page.goto(app.origin + base), 'the page script never ran');
+    await page.evaluate('navigator.serviceWorker.ready.then(() => true)');
+    await until(page, 'navigator.serviceWorker.controller !== null', 'the worker to take the page');
+    const icon = JSON.stringify(`${base}icons/icon-192.png`);
+    let hits = 0;
+    app.routes[`${base}icons/icon-192.png`] = (res) => { hits++; res.writeHead(302, { location: `${base}icons/icon-512.png` }).end(); };
+    await page.evaluate(`caches.keys().then((k) => caches.open(k.find((n) => n.startsWith('fewtrace-')))).then((c) => c.delete(${icon}))`); // the cache lost a file
+    // The page may not fetch (its policy refuses it), but it may load its own images.
+    assert.equal(await page.evaluate(`new Promise((ok) => { const img = new Image(); img.onload = () => ok(true); img.onerror = () => ok(false); img.src = ${icon}; })`), true, 'the icon did not load');
+    assert.equal(hits, 1, 'the worker did not ask the server');
+    await delay(500); // the worker's put, had it made one
+    assert.equal(await page.evaluate(`caches.match(${icon}).then(Boolean)`), false, 'a redirected answer went into the cache');
+  } finally {
+    await app.stop();
+  }
+});
+
 test('served over http, it caches itself, then works offline: a list, an export, forget, an import, and no other origin', { skip, timeout }, async () => {
-  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-  const served = new Set([...CACHED.filter((f) => f !== './'), 'sw.js']);
-  const base = '/fewtrace/'; // where GitHub Pages serves it
-  const server = createServer((req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname;
-    const file = path === base ? 'index.html' : path.startsWith(base) ? path.slice(base.length) : '';
-    if (!served.has(file)) return res.writeHead(404).end();
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] }).end(readFileSync(join(root, file)));
-  });
-  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const app = await serve();
+  const { origin } = app;
   const downloads = mkdtempSync(join(tmpdir(), 'fewtrace-downloads-'));
   try {
     const page = await browser.page();
@@ -110,8 +250,7 @@ test('served over http, it caches itself, then works offline: a list, an export,
     assert.deepEqual((await page.send('Page.getInstallabilityErrors')).installabilityErrors, []);
 
     // Offline from here on.
-    server.closeAllConnections();
-    await new Promise((ok) => server.close(ok));
+    await app.stop();
     assert.ok(await page.reload(), 'offline, the page script never ran');
     assert.equal(await page.evaluate("document.querySelector('#start-h').textContent"), en['start.title']);
 
@@ -177,8 +316,7 @@ test('served over http, it caches itself, then works offline: a list, an export,
     assert.ok(page.requests.length >= 3, `${page.requests.length} requests recorded: the recorder is on`);
     assert.deepEqual(page.errors, []);
   } finally {
-    server.closeAllConnections();
-    server.close();
+    await app.stop();
     rmSync(downloads, { recursive: true, force: true });
   }
 });

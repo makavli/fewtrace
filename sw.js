@@ -1,6 +1,6 @@
 // The offline copy. The page comes from the network first, so an update shows on the next load, and from the cache
 // when the network fails; the manifest and the icons come from the cache. Built by tools/build.mjs: edit src/sw.js.
-const CACHE = 'fewtrace-3f6edc35067c';
+const CACHE = 'fewtrace-33eeea2a88f6';
 const FILES = ["./","index.html","manifest.webmanifest","icons/icon.svg","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
 const scope = new URL(self.registration.scope);
 const OWN = FILES.map((f) => new URL(f, scope).href);
@@ -30,10 +30,11 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match('index.html', { cacheName: CACHE }).then((hit) => hit || Response.error())));
     return;
   }
-  // A miss means the cache lost a file (every site on this origin shares CacheStorage): fetch it and put it back.
+  // A miss means the cache lost a file (every site on this origin shares CacheStorage): fetch it and put it back,
+  // unless the answer came from another address (an opaque one has status 0, so it is never ok).
   const key = url.origin + url.pathname;
   e.respondWith(caches.match(req, { cacheName: CACHE, ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
-    if (res.ok && OWN.includes(key)) {
+    if (res.ok && !res.redirected && OWN.includes(key)) {
       const copy = res.clone(); // now, before the page reads the body
       e.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => {}));
     }

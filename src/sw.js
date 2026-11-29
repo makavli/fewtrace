@@ -30,10 +30,11 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match('index.html', { cacheName: CACHE }).then((hit) => hit || Response.error())));
     return;
   }
-  // A miss means the cache lost a file (every site on this origin shares CacheStorage): fetch it and put it back.
+  // A miss means the cache lost a file (every site on this origin shares CacheStorage): fetch it and put it back,
+  // unless the answer came from another address (an opaque one has status 0, so it is never ok).
   const key = url.origin + url.pathname;
   e.respondWith(caches.match(req, { cacheName: CACHE, ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
-    if (res.ok && OWN.includes(key)) {
+    if (res.ok && !res.redirected && OWN.includes(key)) {
       const copy = res.clone(); // now, before the page reads the body
       e.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => {}));
     }

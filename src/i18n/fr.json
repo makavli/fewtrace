@@ -163,6 +163,7 @@
   "status.importfail": "Ce fichier n’est pas un export de Fewtrace",
   "status.forgot": "Tout est oublié",
   "status.nostore": "Ce navigateur refuse de garder des données : votre liste dure jusqu’à la fermeture de la page",
+  "status.unreadable": "Votre liste enregistrée n’a pas pu être lue, une copie en est gardée dans ce navigateur sous fewtrace.backup",
   "status.copied": "Copié",
   "status.copyfail": "La copie a échoué : sélectionnez le texte et copiez-le"
 }
