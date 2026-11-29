@@ -10,8 +10,9 @@ Fewtrace is built so that nothing you type in it can leave your device.
   offline worker's own file. The worker caches the app's own files and answers its own origin only.
 - **No secrets.** No field asks for a password, a recovery code, a card or an ID number, and the app never reads a
   password export.
-- **No account, no sync, no analytics.** Your list lives in this browser's `localStorage`. "Forget everything"
-  removes it; an export is a JSON file you keep.
+- **No account, no sync, no analytics.** Your list lives in this browser's `localStorage`; a saved list the app
+  cannot read is kept beside it as `fewtrace.backup`. "Forget everything" removes both; an export is a JSON file you
+  keep.
 - **Outbound links only.** A link to a service opens that service's own site in a new tab, with no referrer. "Open in
   my mail" hands the letter to your own mail app; Fewtrace sends nothing.
 - **No frame.** Opened inside another site's page, Fewtrace hides itself and stops, so no other site can steer your

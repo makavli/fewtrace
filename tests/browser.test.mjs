@@ -172,7 +172,15 @@ test('an unreadable list is kept aside and said, and the next save leaves the co
   await until(page, `document.querySelector('#toast').textContent === ${JSON.stringify(en['status.nostore'])}`, 'the no-store message');
   await page.evaluate("(() => { document.querySelector('#add-name').value = 'Crux'; document.querySelector('#add-form').requestSubmit(); return true; })()");
   assert.equal(await page.evaluate("localStorage.getItem('fewtrace.list')"), raw, 'the unreadable list was saved over');
-  assert.deepEqual(page.errors, []);
+
+  // Another tab, whose copy works, saves a good list over it: the first tab takes it and saves again.
+  const other = await browser.page();
+  assert.ok(await other.goto(pathToFileURL(join(root, 'index.html')).href), 'the page script never ran in the other tab');
+  await other.evaluate("(() => { document.querySelector('#add-name').value = 'Dove'; document.querySelector('#add-form').requestSubmit(); return true; })()");
+  await until(page, "document.querySelector('#ledger .entry-name')?.textContent === 'Dove'", "the other tab's list");
+  await page.evaluate("(() => { document.querySelector('#add-name').value = 'Echo'; document.querySelector('#add-form').requestSubmit(); return true; })()");
+  assert.equal(await page.evaluate("JSON.parse(localStorage.getItem('fewtrace.list')).list.map((e) => e.name).join()"), 'Echo,Dove', 'the first tab never saves again');
+  assert.deepEqual([...page.errors, ...other.errors], []);
 });
 
 test('two tabs keep one list: each shows what the other saves, and forgetting in one empties both', { skip, timeout }, async () => {

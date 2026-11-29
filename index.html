@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v1lGoDg7f8zMWv2AHR8KRd7Zhw1fY67dz2NX1aePSMY='; style-src 'sha256-BaP120hqNQZU3GeEft1+0/6D1NY0drV0I6R/xOKTFZY='; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types fewtrace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-omvF1tXiRlUeBNI5obxMOO+4i/C/xXTL9oJyk0GtYjA='; style-src 'sha256-BaP120hqNQZU3GeEft1+0/6D1NY0drV0I6R/xOKTFZY='; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types fewtrace">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Fewtrace</title>
@@ -784,11 +784,11 @@ function readImport(text) {
   const go = (id) => { if (location.hash === `#${id}`) route(true); else location.hash = id; };
 
   // The list. One the app cannot read is kept aside, and said, before the next save replaces it; when the copy fails
-  // too, the list is never saved over (until Forget everything) and the app works from memory.
+  // too, the list is never saved over (until it reads well again, or Forget everything) and the app works from memory.
   let unsaved = false;
   const load = () => {
     const raw = store.get(KEY.list);
-    try { return raw ? readImport(raw) : []; } catch {
+    try { const got = raw ? readImport(raw) : []; unsaved = false; return got; } catch {
       if (store.set(KEY.backup, raw)) say(t('status.unreadable')); else unsaved = true;
       return [];
     }

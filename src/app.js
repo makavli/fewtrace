@@ -72,11 +72,11 @@
   const go = (id) => { if (location.hash === `#${id}`) route(true); else location.hash = id; };
 
   // The list. One the app cannot read is kept aside, and said, before the next save replaces it; when the copy fails
-  // too, the list is never saved over (until Forget everything) and the app works from memory.
+  // too, the list is never saved over (until it reads well again, or Forget everything) and the app works from memory.
   let unsaved = false;
   const load = () => {
     const raw = store.get(KEY.list);
-    try { return raw ? readImport(raw) : []; } catch {
+    try { const got = raw ? readImport(raw) : []; unsaved = false; return got; } catch {
       if (store.set(KEY.backup, raw)) say(t('status.unreadable')); else unsaved = true;
       return [];
     }
