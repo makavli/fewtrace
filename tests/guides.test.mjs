@@ -54,3 +54,11 @@ test('the guides that ship are sound', () => {
   const n = ['checkups', 'search', 'inflow'].map((v) => real[v].flatMap((g) => g.items).length);
   assert.ok(n[0] >= 40 && n[1] >= 10 && n[2] >= 10, `items per view: ${n.join(', ')}`);
 });
+
+test('the link checker marks a missing page, a bot check or an empty page for a reading by hand', async () => {
+  const { doubtful } = await import('../tools/links.mjs');
+  assert.equal(doubtful('Manage your ad settings - Google Account Help', 'Turn ad personalisation on or off ...'), false);
+  assert.equal(doubtful('Page not found', 'Sorry'), true);
+  assert.equal(doubtful('Just a moment...', 'Checking your browser'), true);
+  assert.equal(doubtful('Help', '   '), true);
+});

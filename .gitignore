@@ -11,3 +11,6 @@ Thumbs.db
 # Secrets never belong here
 .env
 .env.*
+*.pem
+*.key
+*.p12

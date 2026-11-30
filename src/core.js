@@ -12,7 +12,7 @@ const HIDE = new RegExp(`(?![\t\n])[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{Default_Igno
 const clean = (s) => (typeof s === 'string' ? s.replace(/\r\n?/g, '\n').replace(HIDE, '').replace(/[^\S\t\n]/gu, ' ').trim() : '');
 const line = (s, max = 200) => clean(s).replace(/\s+/g, ' ').slice(0, max);
 const MAIL = /^[^@\s?&=<>"',;:/\\%#]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
-const webPage = (u) => { try { return ['http:', 'https:'].includes(new URL(u).protocol) ? u : ''; } catch { return ''; } };
+const webPage = (u) => { try { const p = new URL(u); return ['http:', 'https:'].includes(p.protocol) && !p.username && !p.password ? u : ''; } catch { return ''; } }; // a login in an address only disguises its host
 const isDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toJSON()?.startsWith(d) === true; // toJSON: null, not a throw, for 2026-13-45
 
 const longDate = (d, lang) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
@@ -185,7 +185,16 @@ function readImport(text) {
   let data;
   try { data = JSON.parse(text); } catch { data = null; }
   if (!data || data.app !== 'fewtrace' || !Array.isArray(data.list)) throw new Error('not a Fewtrace export');
+  if (Number(data.version) > 1) throw Object.assign(new Error('made by a newer Fewtrace'), { newer: true });
   if (data.list.length > LIST_MAX) throw new Error(`too many entries (${LIST_MAX} at most)`);
   const seen = new Set();
   return data.list.map(entry).filter((e) => e.name && !seen.has(e.name.toLowerCase()) && seen.add(e.name.toLowerCase()));
+}
+
+// The ticks an export file carries: guide item ids (as tools/guides.mjs shapes them) with the day each was ticked.
+function readChecks(text) {
+  let c;
+  try { c = JSON.parse(text).checks; } catch { return {}; }
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return {};
+  return Object.fromEntries(Object.entries(c).filter(([id, d]) => /^[a-z0-9][a-z0-9.-]{0,79}$/.test(id) && isDate(d)).slice(0, 1000));
 }

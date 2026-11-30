@@ -128,6 +128,61 @@ test('opened from disk, it searches, builds a letter and switches language, with
   assert.deepEqual(page.errors, []);
 });
 
+test('a letter sent marks its service as requested today in My list', { skip, timeout }, async () => {
+  const page = await browser.page();
+  assert.ok(await page.goto(pathToFileURL(join(root, 'index.html')).href), 'the page script never ran');
+  await page.evaluate("location.hash = 'letters'; true");
+  await until(page, "!document.querySelector('#letters').hidden", 'the Letters view');
+  await page.evaluate("for (const [id, v] of [['l-service', 'Acme'], ['l-to', 'privacy@acme.example'], ['l-login', 'old.handle']]) { const el = document.querySelector('#' + id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } true");
+  await until(page, "!document.querySelector('#letter-ready').hidden", 'the letter');
+  await page.click('#letter-requested');
+  await until(page, "document.querySelector('#list-n').textContent === '1'", 'the service in My list');
+  const day = await page.evaluate("(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); })()");
+  const e = await page.evaluate("JSON.parse(localStorage.getItem('fewtrace.list')).list[0]");
+  assert.deepEqual([e.name, e.email, e.state, e.requested], ['Acme', 'privacy@acme.example', 'requested', day]);
+  await page.evaluate("document.querySelector('input[name=kind][value=access]').click(); document.querySelector('#l-service').value = 'Bolt'; document.querySelector('#l-service').dispatchEvent(new Event('input', { bubbles: true })); true");
+  await page.click('#letter-requested');
+  await until(page, "document.querySelector('#list-n').textContent === '2'", 'the second service in My list');
+  assert.equal(await page.evaluate("JSON.parse(localStorage.getItem('fewtrace.list')).list.find((e) => e.name === 'Bolt').decision"), 'keep', 'an access letter decides no erasure');
+  await page.evaluate("document.querySelector('input[name=kind][value=reminder]').click(); true");
+  assert.equal(await page.evaluate("document.querySelector('#letter-requested').hidden"), true, 'a reminder follows a request already dated');
+  assert.deepEqual(page.errors, []);
+});
+
+test('an import says what it replaced and what the limit left out, and refuses a newer export', { skip, timeout }, async () => {
+  const page = await browser.page();
+  assert.ok(await page.goto(pathToFileURL(join(root, 'index.html')).href), 'the page script never ran');
+  for (const name of ['Keep', 'Dropbox']) await page.evaluate(`(() => { document.querySelector('#add-name').value = ${JSON.stringify(name)}; document.querySelector('#add-form').requestSubmit(); return true; })()`);
+  const dir = mkdtempSync(join(tmpdir(), 'fewtrace-import-'));
+  try {
+    const big = join(dir, 'big.json');
+    const newer = join(dir, 'newer.json');
+    writeFileSync(big, JSON.stringify({ app: 'fewtrace', version: 1, list: [{ name: 'Dropbox', state: 'done' }, ...Array.from({ length: 4999 }, (_, i) => ({ name: `S${i}` }))], checks: { 'google.find': '2026-11-01', 'gone.item': '2026-11-01' } }));
+    writeFileSync(newer, JSON.stringify({ app: 'fewtrace', version: 2, list: [{ name: 'Later' }] }));
+    const pick = async (file) => {
+      const { result } = await page.send('Runtime.evaluate', { expression: "document.querySelector('#import')" });
+      await page.send('DOM.setFileInputFiles', { files: [file], objectId: result.objectId });
+    };
+    await pick(big);
+    await until(page, "document.querySelector('#list-n').textContent === '5000'", 'the import, to the limit');
+    assert.equal(await page.evaluate("document.querySelector('#toast').textContent"), 'Imported 4999 services · replaced by name: 1 · left out, past the 5000 limit: 1');
+    assert.equal(await page.evaluate("localStorage.getItem('fewtrace.checks')"), '{"google.find":"2026-11-01"}', 'a tick of no guide item is left out');
+    await pick(newer);
+    await until(page, `document.querySelector('#toast').textContent === ${JSON.stringify(en['status.importnewer'])}`, 'the newer-export message');
+    assert.equal(await page.evaluate("document.querySelector('#list-n').textContent"), '5000', 'a newer export changes nothing');
+    assert.deepEqual(page.errors, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('opened at a view address on a phone, the view heading shows below the sticky header', { skip, timeout }, async () => {
+  const page = await browser.page({ width: 390, height: 740 });
+  assert.ok(await page.goto(`${pathToFileURL(join(root, 'index.html')).href}#delete`), 'the page script never ran');
+  // The browser jumps to the address's view on its own time: wait for the heading to show, or fail on the timeout.
+  await until(page, "document.querySelector('#delete-h').getBoundingClientRect().top >= document.querySelector('.top').getBoundingClientRect().bottom && document.readyState === 'complete'", 'the heading below the header');
+});
+
 test('a link that is not http(s) never reaches the page, whatever the data holds', { skip, timeout }, async () => {
   // render() without build()'s guide check: the page's own check at each link is all that stands.
   const src = (p) => readFileSync(join(root, p), 'utf8');
@@ -270,6 +325,15 @@ test('served over http, it caches itself, then works offline: a list, an export,
     assert.match(day, /^\d{4}-\d{2}-\d{2}$/, 'a request is dated the day it is marked');
     await page.evaluate("(() => { const n = document.querySelector('#ledger .note-in'); n.value = 'sent from the old mailbox'; n.dispatchEvent(new Event('input')); return true; })()");
 
+    // A ticked checkup, which the export keeps and forgetting clears.
+    await page.evaluate("location.hash = 'checkups'; true");
+    await until(page, "!document.querySelector('#checkups').hidden", 'the Checkups view');
+    await page.click('#checkups .check input');
+    await until(page, "localStorage.getItem('fewtrace.checks') !== null", 'the tick in storage');
+    const ticked = await page.evaluate("localStorage.getItem('fewtrace.checks')");
+    await page.evaluate("location.hash = 'list'; true");
+    await until(page, "!document.querySelector('#list').hidden", 'My list');
+
     // Export to a real file.
     await page.click('#export');
     let file = '';
@@ -278,14 +342,7 @@ test('served over http, it caches itself, then works offline: a list, an export,
     const exported = JSON.parse(readFileSync(join(downloads, file), 'utf8'));
     assert.equal(exported.app, 'fewtrace');
     assert.deepEqual(exported.list.map((e) => [e.name, e.state, e.requested, e.note]), [['Dropbox', 'requested', day, 'sent from the old mailbox']]);
-
-    // A ticked checkup, which forgetting must clear too.
-    await page.evaluate("location.hash = 'checkups'; true");
-    await until(page, "!document.querySelector('#checkups').hidden", 'the Checkups view');
-    await page.click('#checkups .check input');
-    await until(page, "localStorage.getItem('fewtrace.checks') !== null", 'the tick in storage');
-    await page.evaluate("location.hash = 'list'; true");
-    await until(page, "!document.querySelector('#list').hidden", 'My list');
+    assert.deepEqual(exported.checks, JSON.parse(ticked), 'the export holds the ticks');
 
     // Forget everything: a confirm first, then nothing of Fewtrace in storage, nor on screen.
     await page.evaluate("localStorage.setItem('neighbour.app', 'keep me'); true"); // another app on the same origin
@@ -303,6 +360,8 @@ test('served over http, it caches itself, then works offline: a list, an export,
     await until(page, "document.querySelector('#ledger .entry-name')?.textContent === 'Dropbox'", 'the import');
     assert.deepEqual(await page.evaluate("[document.querySelector('#ledger .state').value, document.querySelector('#ledger .requested').value, document.querySelector('#ledger .note-in').value]"), ['requested', day, 'sent from the old mailbox']);
     assert.match(await page.evaluate("localStorage.getItem('fewtrace.list')"), /Dropbox/);
+    assert.equal(await page.evaluate("localStorage.getItem('fewtrace.checks')"), ticked, 'the import brings the ticks back');
+    assert.equal(await page.evaluate("document.querySelectorAll('#checkups .check input:checked').length"), 1, 'the tick is back on screen');
 
     // Removing a service can be undone, in place.
     await page.click('#ledger .remove');
