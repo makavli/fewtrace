@@ -63,7 +63,7 @@ export function render({ page, strings, services, guides, fetched, version, core
       return key === 'csp' ? esc(parts[key]) : parts[key];
     }
     if (!Object.hasOwn(strings.en, key)) throw new Error(`src/page.html: {{${key}}} is not in src/i18n/en.json`);
-    return esc(strings.en[key].replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m));
+    return esc(strings.en[key].replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? vars[k] : m)));
   });
 }
 

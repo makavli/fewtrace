@@ -138,6 +138,7 @@
   "letters.body": "Letter",
   "letters.copy": "Copy the letter",
   "letters.mail": "Open in my mail",
+  "letters.requested": "Mark as requested today",
   "letters.mail.note": "Opens your own mail app with the letter filled in. Fewtrace sends nothing.",
 
   "about.title": "About Fewtrace",
@@ -160,9 +161,13 @@
   "status.removed": "{name} is off my list",
   "status.exported": "Exported {n} services",
   "status.imported": "Imported {n} services",
+  "status.imported.replaced": "replaced by name: {n}",
+  "status.imported.dropped": "left out, past the {max} limit: {n}",
   "status.importfail": "That file is not a Fewtrace export",
+  "status.importnewer": "That file comes from a newer Fewtrace: reload this page while online, then import it again",
   "status.forgot": "Everything is forgotten",
   "status.nostore": "This browser refuses to keep data: your list lasts until you close the page",
+  "status.requested": "{name} is in my list, requested today",
   "status.unreadable": "Your saved list could not be read: a copy is kept in this browser as fewtrace.backup",
   "status.copied": "Copied",
   "status.copyfail": "Copy failed: select the text and copy it"

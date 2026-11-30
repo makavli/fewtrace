@@ -26,6 +26,7 @@
 @media (max-width: 40rem) { .tabs { order: 3; flex-basis: 100%; margin-inline: calc(-1 * var(--space-sm)); } .top-in { justify-content: space-between; } }
 
 main { padding-block: var(--space-xl) var(--space-2xl); }
+.view { scroll-margin-top: 100vh; } /* a view opens the page: an address's jump to it lands at the top, not under the sticky header */
 .view > * + * { margin-top: var(--space-lg); }
 .view h2 + .lead, .intro h1 + .lead { margin-top: var(--space-sm); }
 h1 { font-size: var(--text-4xl); max-width: 24ch; }

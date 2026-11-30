@@ -19,11 +19,12 @@ own site, in your own browser. English and French.
   Every guide item links the official page it was read from, with the month it was checked; you tick what you
   have done, and the ticks stay in your browser.
 - **My list**: the services you are dealing with: erase, lock or keep; to do, requested, done or refused; the date
-  and a note. A request unanswered after a month shows as overdue, with its reminder one click away. Export,
-  import, forget everything.
+  and a note. A request unanswered after a month shows as overdue, with its reminder one click away. Export
+  (your ticks included), import, forget everything.
 - **Letters**: erasure (GDPR Articles 17, 19, 21(2), 12(3)), access (Article 15), objection (Article 21) and a
   reminder, in English and French, the French after the CNIL's model letters. You type the service and your sign-in;
-  the letter is built on your device; copy it, or open it in your own mail app.
+  the letter is built on your device; copy it, or open it in your own mail app, then mark the service as requested
+  today.
 
 ## The walls
 
@@ -45,6 +46,7 @@ npm run build       # writes index.html and sw.js from src/ and data/
 npm run check       # the build is current, then every test, a headless Chrome or Edge included
 npm run catalogue   # refreshes data/services.json from JustDeleteMe's data, then run npm run build
 npm run guides      # lists the guide items checked more than six months ago: read those pages again
+npm run links       # opens every page the guides link (needs the network) and lists the ones to read by hand
 npm run icons       # redraws the icons
 npm run bump 0.3.0  # a new version and its changelog entry
 ```

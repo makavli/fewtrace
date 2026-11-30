@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2026-11-30)
+
+- Letters: "Mark as requested today" puts the service in My list as requested, dated today, so its month starts
+  counting.
+- The export file keeps your ticks too, and importing it brings them back.
+- Import says what it replaced (same name) and what the 5,000-entry limit left out. It refuses a file from a newer
+  Fewtrace, and a web address that carries a login.
+- On a phone, a link to a view (`#delete`, `#list`...) no longer opens with its heading under the top bar.
+- For maintainers: `npm run links` opens every page the guides link and lists the ones to read by hand.
+
 ## 0.2.0 (2026-11-29)
 
 - Checkups: a light lock for Google, Microsoft, Apple, Facebook, Instagram, TikTok, LinkedIn, Snapchat and Amazon:

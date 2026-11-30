@@ -138,6 +138,7 @@
   "letters.body": "Courrier",
   "letters.copy": "Copier le courrier",
   "letters.mail": "Ouvrir dans ma messagerie",
+  "letters.requested": "Marquer comme demandé aujourd’hui",
   "letters.mail.note": "Ouvre votre propre messagerie avec le courrier rempli. Fewtrace n’envoie rien.",
 
   "about.title": "À propos de Fewtrace",
@@ -160,9 +161,13 @@
   "status.removed": "{name} est retiré de ma liste",
   "status.exported": "{n} services exportés",
   "status.imported": "{n} services importés",
+  "status.imported.replaced": "remplacés par leur nom : {n}",
+  "status.imported.dropped": "laissés de côté, au-delà de la limite de {max} : {n}",
   "status.importfail": "Ce fichier n’est pas un export de Fewtrace",
+  "status.importnewer": "Ce fichier vient d’une version plus récente de Fewtrace : rechargez cette page en ligne, puis importez-le à nouveau",
   "status.forgot": "Tout est oublié",
   "status.nostore": "Ce navigateur refuse de garder des données : votre liste dure jusqu’à la fermeture de la page",
+  "status.requested": "{name} est dans ma liste, demandé aujourd’hui",
   "status.unreadable": "Votre liste enregistrée n’a pas pu être lue, une copie en est gardée dans ce navigateur sous fewtrace.backup",
   "status.copied": "Copié",
   "status.copyfail": "La copie a échoué : sélectionnez le texte et copiez-le"

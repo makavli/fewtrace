@@ -207,6 +207,7 @@
   // item's id and the day, in this browser.
   const loadTicks = () => { try { const v = JSON.parse(store.get(KEY.checks)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
   let ticks = loadTicks();
+  const ITEM_IDS = new Set(GUIDE_VIEWS.flatMap((v) => GUIDES[v].flatMap((g) => g.items.map((it) => it.id))));
   function checkItem(it) {
     const li = clone('#check-tpl');
     const box = $('input', li);
@@ -251,6 +252,7 @@
   function renderLetter() {
     const kind = $('input[name=kind]:checked')?.value ?? 'erasure';
     $('#l-date-field').hidden = kind !== 'reminder';
+    $('#letter-requested').hidden = kind === 'reminder'; // a reminder follows a request already dated
     const l = letter({ kind, lang: $('#l-lang').value, service: $('#l-service').value, login: $('#l-login').value, date: $('#l-date').value });
     setKey($('#letter-wait'), kind === 'reminder' ? 'letters.wait.reminder' : 'letters.wait');
     $('#letter-wait').hidden = Boolean(l);
@@ -294,7 +296,7 @@
 
   $('#export').addEventListener('click', () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([`${JSON.stringify({ app: 'fewtrace', version: 1, exported: today(), list }, null, 2)}\n`], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([`${JSON.stringify({ app: 'fewtrace', version: 1, exported: today(), list, checks: ticks }, null, 2)}\n`], { type: 'application/json' }));
     a.download = `fewtrace-${today()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -305,16 +307,23 @@
     ev.target.value = '';
     if (!file) return;
     let got;
+    let text;
     try {
       if (file.size > 2_000_000) throw new Error('too big');
-      got = readImport(await file.text());
-    } catch { say(t('status.importfail')); return; }
-    for (const e of got) { const i = find(e.name); if (i >= 0) list[i] = e; else list.push(e); }
+      text = await file.text();
+      got = readImport(text);
+    } catch (err) { say(t(err?.newer ? 'status.importnewer' : 'status.importfail')); return; }
+    let replaced = 0;
+    for (const e of got) { const i = find(e.name); if (i >= 0) { list[i] = e; replaced++; } else list.push(e); }
+    const dropped = Math.max(0, list.length - LIST_MAX); // always new names: a replaced entry keeps its place
     list = list.slice(0, LIST_MAX);
     save();
+    for (const [id, day] of Object.entries(readChecks(text))) if (ITEM_IDS.has(id)) ticks[id] = day; // ticks of guide items only
+    store.set(KEY.checks, JSON.stringify(ticks));
     renderList();
     renderResults();
-    say(t('status.imported', { n: got.length }));
+    renderGuides();
+    say([t('status.imported', { n: got.length - dropped }), replaced && t('status.imported.replaced', { n: replaced }), dropped && t('status.imported.dropped', { n: dropped, max: LIST_MAX })].filter(Boolean).join(' · '));
   });
   const forgetBox = (open) => { $('#forget-box').hidden = !open; $('#forget').setAttribute('aria-expanded', String(open)); };
   $('#forget').addEventListener('click', () => { forgetBox($('#forget-box').hidden); if (!$('#forget-box').hidden) $('#forget-no').focus(); });
@@ -343,6 +352,20 @@
   $('#letter-form').addEventListener('change', renderLetter);
   $('#l-lang').addEventListener('change', () => { letterLangChosen = true; });
   $('#letter-copy').addEventListener('click', () => copy($('#letter-body').textContent, $('#letter-body')));
+  // The letter sent: its service is in My list as requested today, so its month starts counting.
+  $('#letter-requested').addEventListener('click', () => {
+    const kind = $('input[name=kind]:checked')?.value;
+    const e = entry({ name: $('#l-service').value, email: $('#l-to').value, decision: kind === 'erasure' ? 'erase' : 'keep' });
+    if (!e.name) return;
+    const s = SERVICES.find((x) => x.name.toLowerCase() === e.name.toLowerCase());
+    if (s) e.url = serviceLink(s);
+    if (find(e.name) < 0) list.unshift(e);
+    Object.assign(list[find(e.name)], { state: 'requested', requested: today() });
+    save();
+    renderList();
+    renderResults();
+    say(t('status.requested', { name: e.name }));
+  });
 
   // The manifest and the offline copy, over http(s) only: a page opened from disk is offline already, and the
   // browser refuses a manifest there. Trusted Types guard the worker's URL, as the page's policy requires.

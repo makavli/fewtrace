@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 // The page inlines src/core.js as a plain script: run it the same way, in this realm so deepEqual compares like with like.
 const code = readFileSync(new URL('../src/core.js', import.meta.url), 'utf8');
-const { letter, mailto, overdue, readImport, KINDS } = new Function(`${code}\nreturn { letter, mailto, overdue, readImport, KINDS };`)();
+const { letter, mailto, overdue, readImport, readChecks, KINDS } = new Function(`${code}\nreturn { letter, mailto, overdue, readImport, readChecks, KINDS };`)();
 
 test('an erasure letter names the service and the login, cites its articles and asks for no ID', () => {
   const l = letter({ kind: 'erasure', lang: 'en', service: 'Acme Forum', login: 'old.handle' });
@@ -72,4 +72,20 @@ test('an import keeps the entries it can trust and refuses the rest', () => {
   assert.equal(readImport(JSON.stringify({ app: 'fewtrace', version: 1, list: [{ name: `A${rlo}B`, note: 'x'.repeat(3000) }] }))[0].name, 'AB');
   assert.equal(readImport(JSON.stringify({ app: 'fewtrace', version: 1, list: [{ name: 'A', note: 'x'.repeat(3000) }] }))[0].note.length, 2000);
   assert.deepEqual(readImport(JSON.stringify({ app: 'fewtrace', version: 1, list: [{ name: '' }, { name: 'B' }, { name: 'b' }] })).map((e) => e.name), ['B'], 'no empty name, no second entry of a name');
+});
+
+test('an import refuses a newer export, and a web address that carries a login', () => {
+  for (const version of [2, '2']) assert.throws(() => readImport(JSON.stringify({ app: 'fewtrace', version, list: [] })), (e) => e.newer === true, `version ${version}`);
+  assert.equal(readImport(JSON.stringify({ app: 'fewtrace', list: [{ name: 'A' }] })).length, 1, 'an export with no version is read');
+  for (const url of ['https://me:pw@acme.example/', 'https://acme.example@evil.example/']) {
+    assert.equal(readImport(JSON.stringify({ app: 'fewtrace', version: 1, list: [{ name: 'A', url }] }))[0].url, '', url);
+  }
+});
+
+test('the ticks of an export come back as guide ids with their day, and nothing else', () => {
+  const checks = { 'google.find': '2026-11-01', 'Bad Id': '2026-11-01', 'x.y': 'yesterday', ['__proto__']: '2026-11-01', 'ok-2': '2026-02-30', 'inflow.alias': 7 };
+  assert.deepEqual(readChecks(JSON.stringify({ app: 'fewtrace', version: 1, list: [], checks })), { 'google.find': '2026-11-01' });
+  assert.deepEqual(readChecks(JSON.stringify({ app: 'fewtrace', version: 1, list: [] })), {}, 'an export from 0.2 has none');
+  assert.deepEqual(readChecks(JSON.stringify({ app: 'fewtrace', version: 1, list: [], checks: ['google.find'] })), {});
+  assert.deepEqual(readChecks('not json'), {});
 });
